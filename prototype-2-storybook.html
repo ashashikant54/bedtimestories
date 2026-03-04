@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>StoryNest — Prototype 2: Warm Storybook</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --parchment: #FDF6E8;
+    --cream: #FAF0D7;
+    --warm: #F5E6C8;
+    --toast: #E8D4A8;
+    --amber: #C8860A;
+    --gold: #E8A520;
+    --rust: #C05A2A;
+    --bark: #7A4A1E;
+    --forest: #2D5A3D;
+    --ink: #2A1F14;
+    --ink-soft: #5A4A38;
+    --ink-faint: #8A7A68;
+    --leaf: #4A8C5C;
+    --rose: #C4644A;
+    --sky: #5A8CC4;
+  }
+
+  body {
+    background: var(--cream);
+    font-family: 'Nunito', sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Paper texture overlay ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    opacity: 0.4;
+  }
+
+  /* ── Decorative corner doodles ── */
+  .corner-deco {
+    position: fixed; pointer-events: none; z-index: 0;
+    opacity: 0.07; font-size: 48px;
+  }
+  .corner-deco.tl { top: 8px; left: 8px; }
+  .corner-deco.tr { top: 8px; right: 8px; }
+  .corner-deco.bl { bottom: 80px; left: 8px; }
+  .corner-deco.br { bottom: 80px; right: 8px; }
+
+  /* ── App shell ── */
+  .device {
+    max-width: 390px; margin: 0 auto;
+    min-height: 100vh; position: relative; z-index: 1;
+  }
+
+  /* ── Screens ── */
+  .screen { display: none; flex-direction: column; min-height: 100vh; padding-bottom: 32px; }
+  .screen.active { display: flex; }
+
+  /* ── Header ── */
+  .header {
+    padding: 52px 24px 16px;
+    background: var(--parchment);
+    border-bottom: 2px solid var(--toast);
+    position: relative;
+  }
+  .header::after {
+    content: '';
+    position: absolute; bottom: -6px; left: 0; right: 0; height: 4px;
+    background: repeating-linear-gradient(90deg,
+      var(--amber) 0px, var(--amber) 8px,
+      transparent 8px, transparent 16px);
+    opacity: 0.3;
+  }
+  .logo-row { display: flex; align-items: center; justify-content: space-between; }
+  .logo {
+    font-family: 'Fraunces', serif;
+    font-size: 26px; font-weight: 700;
+    color: var(--bark);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .logo-icon { font-size: 28px; }
+  .settings-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--warm); border: 1.5px solid var(--toast);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; cursor: pointer;
+  }
+  .greeting {
+    font-family: 'Fraunces', serif; font-style: italic;
+    font-size: 14px; color: var(--ink-faint); margin-top: 4px;
+  }
+
+  /* ── Profile band ── */
+  .profile-band {
+    background: var(--warm); border-bottom: 1.5px solid var(--toast);
+    padding: 10px 24px; display: flex; align-items: center; gap: 12px;
+  }
+  .profile-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: white; border: 1.5px solid var(--toast);
+    border-radius: 24px; padding: 5px 12px 5px 6px;
+    cursor: pointer; box-shadow: 0 2px 6px rgba(120,80,30,0.1);
+  }
+  .profile-icon {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--rose), var(--amber));
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+  .profile-text { font-size: 13px; font-weight: 800; color: var(--bark); }
+  .profile-arrow { font-size: 10px; color: var(--ink-faint); }
+
+  /* ── Section headers ── */
+  .section-head {
+    padding: 20px 24px 12px;
+    font-family: 'Fraunces', serif;
+    font-size: 18px; font-weight: 700; color: var(--bark);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-head::after {
+    content: ''; flex: 1; height: 1.5px;
+    background: var(--toast); border-radius: 2px;
+  }
+
+  /* ── Story cards ── */
+  .story-list { padding: 0 24px; display: flex; flex-direction: column; gap: 12px; }
+  .story-card {
+    background: white; border-radius: 16px;
+    border: 1.5px solid var(--toast);
+    box-shadow: 0 3px 12px rgba(120,80,30,0.08), 0 1px 3px rgba(120,80,30,0.06);
+    overflow: hidden; cursor: pointer;
+    transition: transform .2s, box-shadow .2s;
+    display: flex;
+  }
+  .story-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(120,80,30,0.14); }
+  .card-spine {
+    width: 6px; flex-shrink: 0;
+  }
+  .spine-green { background: linear-gradient(to bottom, var(--forest), var(--leaf)); }
+  .spine-rust  { background: linear-gradient(to bottom, var(--rust), #E87A50); }
+  .spine-sky   { background: linear-gradient(to bottom, var(--sky), #7AB4E8); }
+  .spine-amber { background: linear-gradient(to bottom, var(--amber), var(--gold)); }
+  .spine-rose  { background: linear-gradient(to bottom, var(--rose), #E8886A); }
+  .card-body { padding: 14px 16px; flex: 1; }
+  .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 5px; }
+  .card-title {
+    font-family: 'Fraunces', serif; font-size: 15px; font-weight: 700;
+    color: var(--ink); line-height: 1.3; flex: 1; padding-right: 8px;
+  }
+  .card-tag {
+    font-size: 10px; font-weight: 800; letter-spacing: 0.8px;
+    text-transform: uppercase; padding: 3px 7px; border-radius: 6px;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .tag-adventure { background: #FFF3E0; color: var(--amber); border: 1px solid #FFD89A; }
+  .tag-magic     { background: #F3E8FF; color: #7A3E9A; border: 1px solid #D4A8F0; }
+  .tag-silly     { background: #E8F5E8; color: var(--forest); border: 1px solid #A8D4A8; }
+  .tag-calming   { background: #E8F0FF; color: var(--sky); border: 1px solid #A8C4F0; }
+  .tag-friendship { background: #FFE8E8; color: var(--rose); border: 1px solid #F4B0A0; }
+  .card-preview { font-size: 12px; color: var(--ink-faint); line-height: 1.5; }
+  .card-footer { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+  .card-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--toast); }
+
+  /* ── Big CTA ── */
+  .cta-area { padding: 20px 24px; }
+  .btn-create {
+    width: 100%; padding: 18px 20px;
+    background: var(--bark);
+    border: none; border-radius: 16px;
+    font-family: 'Fraunces', serif; font-size: 18px; font-weight: 700;
+    color: var(--parchment); cursor: pointer;
+    box-shadow: 0 4px 0 #4A2A0A, 0 6px 20px rgba(122,74,30,0.35);
+    transition: all .15s; display: flex; align-items: center; justify-content: center; gap: 12px;
+    position: relative; overflow: hidden;
+  }
+  .btn-create:hover { transform: translateY(-1px); box-shadow: 0 5px 0 #4A2A0A, 0 8px 24px rgba(122,74,30,0.4); }
+  .btn-create:active { transform: translateY(2px); box-shadow: 0 2px 0 #4A2A0A, 0 4px 12px rgba(122,74,30,0.3); }
+  .btn-create-icon { font-size: 22px; }
+
+  /* ── Tab bar ── */
+  .tabbar {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 390px;
+    background: var(--parchment); border-top: 2px solid var(--toast);
+    display: flex; padding: 10px 0 28px; z-index: 100;
+  }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+  .tab-icon { font-size: 22px; }
+  .tab-label { font-size: 10px; font-weight: 800; color: var(--ink-faint); }
+  .tab.active .tab-label { color: var(--bark); }
+  .tab.active .tab-icon { filter: drop-shadow(0 2px 3px rgba(122,74,30,0.2)); }
+
+  /* ── Create Screen ── */
+  .screen-top {
+    background: var(--parchment); border-bottom: 2px solid var(--toast);
+    padding: 52px 24px 20px; display: flex; align-items: center; gap: 14px;
+  }
+  .back-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--warm); border: 1.5px solid var(--toast);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; cursor: pointer; flex-shrink: 0;
+    box-shadow: 0 2px 0 var(--toast);
+    transition: all .15s;
+  }
+  .back-btn:active { transform: translateY(1px); box-shadow: none; }
+  .screen-title {
+    font-family: 'Fraunces', serif; font-size: 22px; font-weight: 700; color: var(--bark);
+  }
+  .form { padding: 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .field-label {
+    font-size: 11px; font-weight: 800; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--ink-faint); margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .field-input {
+    width: 100%; background: white; border: 1.5px solid var(--toast);
+    border-radius: 12px; padding: 13px 16px;
+    font-family: 'Nunito', sans-serif; font-size: 15px; font-weight: 600;
+    color: var(--ink); outline: none; transition: border-color .2s, box-shadow .2s;
+    box-shadow: 0 2px 6px rgba(120,80,30,0.06);
+  }
+  .field-input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(200,134,10,0.12); }
+  .field-input::placeholder { color: var(--toast); font-weight: 400; }
+  .activity-row { display: flex; align-items: center; gap: 10px; }
+  .activity-badge {
+    width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; color: white;
+  }
+  .badge-1 { background: var(--forest); }
+  .badge-2 { background: var(--rust); }
+  .badge-3 { background: var(--sky); }
+  .mood-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mood-btn {
+    padding: 8px 14px; border-radius: 10px;
+    border: 1.5px solid var(--toast); background: white;
+    font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700;
+    color: var(--ink-soft); cursor: pointer; transition: all .2s;
+    box-shadow: 0 2px 0 var(--toast);
+  }
+  .mood-btn.selected {
+    background: var(--bark); color: var(--parchment);
+    border-color: var(--bark); box-shadow: 0 2px 0 #4A2A0A;
+  }
+  .btn-generate {
+    width: 100%; padding: 17px;
+    background: linear-gradient(135deg, var(--rust), var(--amber));
+    border: none; border-radius: 14px;
+    font-family: 'Fraunces', serif; font-size: 18px; font-weight: 700;
+    color: white; cursor: pointer;
+    box-shadow: 0 4px 0 #8A3A10, 0 6px 20px rgba(192,90,42,0.35);
+    transition: all .15s; display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn-generate:active { transform: translateY(2px); box-shadow: 0 2px 0 #8A3A10; }
+
+  /* ── Loading ── */
+  .loading-wrap {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 28px; padding: 40px 24px;
+    background: var(--parchment);
+  }
+  .book-loader {
+    width: 80px; height: 80px; position: relative;
+    animation: book-bob 2s ease-in-out infinite;
+  }
+  @keyframes book-bob {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+  }
+  .book-emoji { font-size: 72px; display: block; text-align: center; }
+  .sparkle-row { display: flex; gap: 8px; align-items: center; font-size: 20px; }
+  .sparkle { animation: sparkle-pop 1.5s ease-in-out infinite; }
+  .sparkle:nth-child(2) { animation-delay: .3s; font-size: 14px; }
+  .sparkle:nth-child(3) { animation-delay: .6s; }
+  @keyframes sparkle-pop {
+    0%, 100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.3); opacity: 1; }
+  }
+  .loading-title {
+    font-family: 'Fraunces', serif; font-size: 22px; font-weight: 700;
+    color: var(--bark); text-align: center;
+  }
+  .loading-subtitle { font-size: 14px; color: var(--ink-faint); text-align: center; }
+  .progress-track {
+    width: 220px; height: 8px; background: var(--toast);
+    border-radius: 8px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 8px;
+    background: linear-gradient(90deg, var(--rust), var(--gold));
+    animation: fill-progress 10s linear forwards;
+  }
+  @keyframes fill-progress { to { width: 220px; } }
+  /* Set initial width via transform */
+  .progress-fill { width: 220px; transform: scaleX(0); transform-origin: left; animation: fill-scale 10s linear forwards; }
+  @keyframes fill-scale { to { transform: scaleX(1); } }
+
+  /* ── Story View ── */
+  .story-header {
+    background: var(--parchment); border-bottom: 2px solid var(--toast);
+    padding: 52px 24px 0; position: relative;
+  }
+  .story-back { position: absolute; top: 52px; left: 24px; }
+  .story-illus {
+    width: calc(100% - 48px); margin: 0 auto;
+    aspect-ratio: 4/3; border-radius: 16px; overflow: hidden;
+    border: 2px solid var(--toast);
+    box-shadow: 0 6px 24px rgba(120,80,30,0.15), 0 2px 6px rgba(120,80,30,0.1);
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #FFF3DC, #F0E0B0, #FFE8C0);
+    font-size: 72px; margin-bottom: 20px;
+  }
+  .story-page {
+    background: white; margin: 0 24px 20px;
+    border-radius: 16px; border: 1.5px solid var(--toast);
+    padding: 24px 22px;
+    box-shadow: 0 3px 12px rgba(120,80,30,0.08);
+    position: relative;
+  }
+  /* Page line decoration */
+  .story-page::before {
+    content: '';
+    position: absolute; left: 44px; top: 24px; bottom: 24px; width: 1px;
+    background: rgba(232,164,32,0.25);
+  }
+  .story-page-title {
+    font-family: 'Fraunces', serif; font-size: 22px; font-weight: 700;
+    color: var(--bark); margin-bottom: 16px; line-height: 1.3;
+  }
+  .story-text {
+    font-size: 17px; line-height: 1.8; color: var(--ink);
+    font-weight: 400;
+  }
+  .story-text p { margin-bottom: 14px; }
+  .story-text p:first-child::first-letter {
+    font-family: 'Fraunces', serif; font-size: 48px; font-weight: 700;
+    color: var(--rust); float: left; line-height: 1; margin-right: 6px; margin-top: 4px;
+  }
+  .story-btn-row {
+    display: flex; gap: 10px; padding: 0 24px 100px; margin-top: 4px;
+  }
+  .btn-outline {
+    flex: 1; padding: 14px;
+    background: white; border: 1.5px solid var(--toast);
+    border-radius: 12px; font-family: 'Nunito', sans-serif;
+    font-size: 14px; font-weight: 800; color: var(--ink-soft);
+    cursor: pointer; box-shadow: 0 2px 0 var(--toast);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all .15s;
+  }
+  .btn-outline:active { transform: translateY(1px); box-shadow: none; }
+  .btn-filled-rust {
+    flex: 1; padding: 14px;
+    background: var(--rust); border: none;
+    border-radius: 12px; font-family: 'Nunito', sans-serif;
+    font-size: 14px; font-weight: 800; color: white;
+    cursor: pointer; box-shadow: 0 3px 0 #8A3A10;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all .15s;
+  }
+  .btn-filled-rust:active { transform: translateY(2px); box-shadow: none; }
+
+  /* ── Fade in ── */
+  .fade-in { animation: fadeIn .5s ease both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  .story-list .story-card:nth-child(1) { animation: fadeIn .4s .0s both; }
+  .story-list .story-card:nth-child(2) { animation: fadeIn .4s .07s both; }
+  .story-list .story-card:nth-child(3) { animation: fadeIn .4s .14s both; }
+  .story-list .story-card:nth-child(4) { animation: fadeIn .4s .21s both; }
+  .story-list .story-card:nth-child(5) { animation: fadeIn .4s .28s both; }
+</style>
+</head>
+<body>
+
+<div class="corner-deco tl">🍃</div>
+<div class="corner-deco tr">🌟</div>
+<div class="corner-deco bl">🌙</div>
+<div class="corner-deco br">🦋</div>
+
+<div class="device">
+
+  <!-- ═══════════════════════════════════════ HOME ════════════════════════ -->
+  <div class="screen active" id="screen-home">
+    <div class="header">
+      <div class="logo-row">
+        <div class="logo"><span class="logo-icon">📖</span> StoryNest</div>
+        <div class="settings-btn">⚙️</div>
+      </div>
+      <div class="greeting">Good evening, Arjun ✨</div>
+    </div>
+
+    <div class="profile-band">
+      <div class="profile-pill">
+        <div class="profile-icon">🌸</div>
+        <span class="profile-text">Mia's Stories</span>
+        <span class="profile-arrow">▾</span>
+      </div>
+    </div>
+
+    <div class="cta-area">
+      <button class="btn-create" onclick="showScreen('screen-create')">
+        <span class="btn-create-icon">✨</span>
+        Write Tonight's Story for Mia
+      </button>
+    </div>
+
+    <div class="section-head">Tonight's Picks</div>
+
+    <div class="story-list">
+      <div class="story-card" onclick="showScreen('screen-story')">
+        <div class="card-spine spine-green"></div>
+        <div class="card-body">
+          <div class="card-header">
+            <div class="card-title">Mia & Bluey's Moonlit Garden</div>
+            <div class="card-tag tag-adventure">Adventure</div>
+          </div>
+          <div class="card-preview">Bluey discovers a secret garden that only blooms under the stars...</div>
+        </div>
+      </div>
+      <div class="story-card" onclick="showScreen('screen-story')">
+        <div class="card-spine spine-rust"></div>
+        <div class="card-body">
+          <div class="card-header">
+            <div class="card-title">The Rainbow Bridge to Dreamland</div>
+            <div class="card-tag tag-magic">Magic</div>
+          </div>
+          <div class="card-preview">A shimmering bridge appears every night just for little ones...</div>
+        </div>
+      </div>
+      <div class="story-card" onclick="showScreen('screen-story')">
+        <div class="card-spine spine-sky"></div>
+        <div class="card-body">
+          <div class="card-header">
+            <div class="card-title">The Stars Need Mia's Help</div>
+            <div class="card-tag tag-friendship">Friends</div>
+          </div>
+          <div class="card-preview">The stars are tired but can't fall asleep without one special thing...</div>
+        </div>
+      </div>
+      <div class="story-card" onclick="showScreen('screen-story')">
+        <div class="card-spine spine-amber"></div>
+        <div class="card-body">
+          <div class="card-header">
+            <div class="card-title">Captain Mia & the Cloud Ship</div>
+            <div class="card-tag tag-silly">Silly</div>
+          </div>
+          <div class="card-preview">A fluffy cloud ship, piloted by the silliest crew in the sky...</div>
+        </div>
+      </div>
+      <div class="story-card" onclick="showScreen('screen-story')">
+        <div class="card-spine spine-rose"></div>
+        <div class="card-body">
+          <div class="card-header">
+            <div class="card-title">The Moon's Lullaby for Mia</div>
+            <div class="card-tag tag-calming">Calming</div>
+          </div>
+          <div class="card-preview">The moon sings a secret song that makes every child drift to sleep...</div>
+        </div>
+      </div>
+    </div>
+    <div style="height:100px;"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ CREATE ══════════════════════ -->
+  <div class="screen" id="screen-create">
+    <div class="screen-top">
+      <div class="back-btn" onclick="showScreen('screen-home')">←</div>
+      <div class="screen-title">Craft Tonight's Story</div>
+    </div>
+    <div class="form">
+      <div>
+        <div class="field-label">📛 Child's Name</div>
+        <input class="field-input" type="text" value="Mia" placeholder="e.g. Mia">
+      </div>
+      <div>
+        <div class="field-label">⭐ Favourite Character</div>
+        <input class="field-input" type="text" value="Bluey" placeholder="e.g. Bluey, Peppa Pig...">
+      </div>
+      <div>
+        <div class="field-label">📅 3 Things From Today</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="activity-row">
+            <div class="activity-badge badge-1">1</div>
+            <input class="field-input" type="text" value="went to daycare" placeholder="Activity 1...">
+          </div>
+          <div class="activity-row">
+            <div class="activity-badge badge-2">2</div>
+            <input class="field-input" type="text" value="ate pasta" placeholder="Activity 2...">
+          </div>
+          <div class="activity-row">
+            <div class="activity-badge badge-3">3</div>
+            <input class="field-input" type="text" value="drew a rainbow" placeholder="Activity 3...">
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="field-label">🎭 Story Mood</div>
+        <div class="mood-row">
+          <button class="mood-btn">😴 Calming</button>
+          <button class="mood-btn selected">✨ Magical</button>
+          <button class="mood-btn">🤪 Silly</button>
+          <button class="mood-btn">🗺 Adventure</button>
+        </div>
+      </div>
+      <button class="btn-generate" onclick="showScreen('screen-loading')">
+        📖 Write My Story!
+      </button>
+    </div>
+    <div style="height:60px;"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ LOADING ═════════════════════ -->
+  <div class="screen" id="screen-loading">
+    <div class="loading-wrap">
+      <div class="book-loader"><span class="book-emoji">📖</span></div>
+      <div class="sparkle-row">
+        <span class="sparkle">✨</span>
+        <span class="sparkle">⭐</span>
+        <span class="sparkle">✨</span>
+      </div>
+      <div>
+        <div class="loading-title" id="loading-title">Writing Mia's story...</div>
+        <div class="loading-subtitle" style="margin-top:6px;">Adding a sprinkle of magic 🍃</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ STORY ══════════════════════ -->
+  <div class="screen" id="screen-story">
+    <div class="story-header">
+      <div class="story-back">
+        <div class="back-btn" onclick="showScreen('screen-home')">←</div>
+      </div>
+      <div style="height:52px;"></div>
+      <div class="story-illus">🌙🌸✨</div>
+    </div>
+
+    <div class="story-page fade-in">
+      <div class="story-page-title">Mia & Bluey's Moonlit Garden Adventure</div>
+      <div class="story-text">
+        <p>One evening, after a wonderful day at daycare, little Mia was getting ready for bed. She had eaten the most delicious pasta for dinner, and earlier she had drawn the most magnificent rainbow — seven colours with a golden stripe right through the middle.</p>
+        <p>Just as Mia was pulling up her cozy blanket, she heard a soft knock at the window. It was Bluey, her very favourite friend in the whole world!</p>
+        <p>"Mia!" Bluey whispered. "There's a secret garden — but it only opens for children who drew something beautiful today!"</p>
+        <p>Inside the garden, tiny stars floated like fireflies, and flowers sang lullabies so soft you could barely hear them. Mia and Bluey danced between the petals until Mia's eyes grew heavy.</p>
+        <p>Mia curled up beneath her blanket and drifted into the sweetest, most peaceful sleep. 🌙</p>
+      </div>
+    </div>
+
+    <div class="story-btn-row">
+      <button class="btn-outline">🔄 New Story</button>
+      <button class="btn-filled-rust">🔗 Share</button>
+    </div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div class="tabbar">
+    <div class="tab active" onclick="showScreen('screen-home')">
+      <span class="tab-icon">🏠</span>
+      <span class="tab-label">Home</span>
+    </div>
+    <div class="tab" onclick="showScreen('screen-create')">
+      <span class="tab-icon">✏️</span>
+      <span class="tab-label">Create</span>
+    </div>
+    <div class="tab">
+      <span class="tab-icon">📚</span>
+      <span class="tab-label">Library</span>
+    </div>
+    <div class="tab">
+      <span class="tab-icon">👤</span>
+      <span class="tab-label">Profile</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (id === 'screen-loading') {
+      const msgs = ['Writing Mia\'s story...', 'Adding illustrations...', 'Almost done!'];
+      let i = 0;
+      const t = setInterval(() => { i=(i+1)%msgs.length; document.getElementById('loading-title').textContent=msgs[i]; }, 2500);
+      setTimeout(() => { clearInterval(t); showScreen('screen-story'); }, 8000);
+    }
+    const map = {'screen-home':0,'screen-create':1};
+    document.querySelectorAll('.tab').forEach((tab,i) => tab.classList.toggle('active', i===(map[id]??-1)));
+  }
+
+  document.querySelectorAll('.mood-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+  });
+</script>
+</body>
+</html>

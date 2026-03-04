@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Moonlit — Prototype 1: Dreamy Night Sky</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --night: #0B0C2A;
+    --deep: #12143D;
+    --mid: #1E2060;
+    --indigo: #3D2C8D;
+    --violet: #6B48C8;
+    --star: #F0E6FF;
+    --gold: #F5C842;
+    --amber: #F5A623;
+    --cream: #FFF8F0;
+    --soft: rgba(255,255,255,0.08);
+    --softer: rgba(255,255,255,0.05);
+  }
+
+  body {
+    background: var(--night);
+    font-family: 'Lato', sans-serif;
+    color: var(--star);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Stars background ── */
+  .stars {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    overflow: hidden;
+  }
+  .star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle var(--d) ease-in-out infinite alternate;
+  }
+  @keyframes twinkle {
+    from { opacity: var(--lo); transform: scale(1); }
+    to   { opacity: var(--hi); transform: scale(1.4); }
+  }
+
+  /* ── Nebula gradient ── */
+  .nebula {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 20%, rgba(61,44,141,0.35) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 60% at 80% 70%, rgba(107,72,200,0.2) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 50% at 50% 100%, rgba(245,168,35,0.08) 0%, transparent 60%);
+  }
+
+  /* ── App shell (mobile frame) ── */
+  .device {
+    max-width: 390px;
+    margin: 0 auto;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── Screens ── */
+  .screen { display: none; flex-direction: column; min-height: 100vh; padding: 0 0 32px; }
+  .screen.active { display: flex; }
+
+  /* ── Navigation ── */
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 56px 24px 16px;
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+    background: linear-gradient(135deg, var(--gold), var(--amber));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+  .nav-moon { font-size: 24px; cursor: pointer; }
+
+  /* ── Profile chip ── */
+  .profile-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 24px 24px;
+  }
+  .profile-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--soft); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 24px; padding: 6px 14px 6px 8px;
+    cursor: pointer; transition: background .2s;
+  }
+  .profile-chip:hover { background: rgba(255,255,255,0.12); }
+  .profile-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--violet), var(--indigo));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .profile-name { font-size: 13px; font-weight: 700; color: var(--star); }
+  .profile-chevron { font-size: 11px; color: rgba(255,255,255,0.4); margin-left: 2px; }
+
+  /* ── Section label ── */
+  .section-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: rgba(255,255,255,0.35);
+    padding: 0 24px 12px;
+  }
+
+  /* ── Story suggestion cards ── */
+  .story-cards { padding: 0 24px; display: flex; flex-direction: column; gap: 10px; }
+  .story-card {
+    background: var(--soft);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px; padding: 16px 18px;
+    cursor: pointer; transition: all .25s;
+    position: relative; overflow: hidden;
+  }
+  .story-card::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(107,72,200,0.15), transparent);
+    opacity: 0; transition: opacity .25s;
+  }
+  .story-card:hover::before, .story-card:active::before { opacity: 1; }
+  .story-card:hover { transform: translateY(-1px); border-color: rgba(107,72,200,0.4); }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px; font-weight: 700; line-height: 1.3;
+    color: var(--star); flex: 1; padding-right: 8px;
+  }
+  .card-badge {
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; padding: 3px 8px; border-radius: 20px;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .badge-adventure { background: rgba(245,200,66,0.2); color: var(--gold); }
+  .badge-friendship { background: rgba(107,72,200,0.25); color: #B09EFF; }
+  .badge-silly { background: rgba(245,168,35,0.2); color: var(--amber); }
+  .badge-calming { background: rgba(100,200,180,0.2); color: #80EED8; }
+  .badge-magic { background: rgba(240,180,255,0.2); color: #E8A8FF; }
+  .card-teaser { font-size: 12px; color: rgba(255,255,255,0.45); line-height: 1.5; }
+
+  /* ── Big CTA ── */
+  .cta-area { padding: 28px 24px 0; }
+  .btn-primary {
+    width: 100%; padding: 18px;
+    background: linear-gradient(135deg, var(--indigo), var(--violet));
+    border: none; border-radius: 18px;
+    font-family: 'Lato', sans-serif; font-size: 16px; font-weight: 700;
+    color: white; cursor: pointer; letter-spacing: 0.3px;
+    box-shadow: 0 8px 32px rgba(107,72,200,0.4);
+    transition: all .25s; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn-primary::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(107,72,200,0.55); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-icon { font-size: 20px; }
+
+  /* ── Bottom tab bar ── */
+  .tabbar {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 390px;
+    background: rgba(11,12,42,0.95); backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex; padding: 12px 0 28px; z-index: 100;
+  }
+  .tab {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; opacity: 0.4; transition: opacity .2s;
+  }
+  .tab.active { opacity: 1; }
+  .tab-icon { font-size: 22px; }
+  .tab-label { font-size: 10px; font-weight: 700; letter-spacing: 0.5px; color: var(--star); }
+  .tab.active .tab-label { color: var(--gold); }
+
+  /* ── Create Story Screen ── */
+  .screen-header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 56px 24px 24px;
+  }
+  .back-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--soft); border: 1px solid rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; cursor: pointer; transition: background .2s; flex-shrink: 0;
+  }
+  .back-btn:hover { background: rgba(255,255,255,0.12); }
+  .screen-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+  }
+  .form { padding: 0 24px; display: flex; flex-direction: column; gap: 16px; }
+  .field-group { display: flex; flex-direction: column; gap: 8px; }
+  .field-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: rgba(255,255,255,0.4);
+  }
+  .field-input {
+    background: var(--soft); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px; padding: 14px 16px;
+    font-family: 'Lato', sans-serif; font-size: 15px;
+    color: var(--star); outline: none; transition: border-color .2s;
+    width: 100%;
+  }
+  .field-input::placeholder { color: rgba(255,255,255,0.25); }
+  .field-input:focus { border-color: var(--violet); background: rgba(107,72,200,0.1); }
+  .activities-grid { display: flex; flex-direction: column; gap: 8px; }
+  .activity-item {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .activity-num {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--indigo), var(--violet));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: white;
+  }
+  .mood-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mood-chip {
+    padding: 8px 16px; border-radius: 24px;
+    border: 1px solid rgba(255,255,255,0.12);
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: all .2s; background: var(--softer);
+    color: rgba(255,255,255,0.6);
+  }
+  .mood-chip.selected {
+    background: linear-gradient(135deg, var(--indigo), var(--violet));
+    border-color: transparent; color: white;
+    box-shadow: 0 4px 16px rgba(107,72,200,0.4);
+  }
+
+  /* ── Loading Screen ── */
+  .loading-center {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 32px; padding: 40px 24px;
+  }
+  .moon-loader {
+    width: 100px; height: 100px; position: relative;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+  .moon-body {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), #FFAA00);
+    position: absolute; top: 10px; left: 10px;
+    box-shadow: 0 0 40px rgba(245,200,66,0.5), 0 0 80px rgba(245,200,66,0.2);
+  }
+  .moon-ring {
+    width: 100px; height: 100px; border-radius: 50%;
+    border: 2px solid rgba(245,200,66,0.3);
+    position: absolute; top: 0; left: 0;
+    animation: pulse-ring 2s ease-in-out infinite;
+  }
+  @keyframes pulse-ring {
+    0%, 100% { transform: scale(1); opacity: 0.4; }
+    50% { transform: scale(1.15); opacity: 0.1; }
+  }
+  .loading-text {
+    font-family: 'Playfair Display', serif; font-size: 20px;
+    font-style: italic; text-align: center; color: rgba(255,255,255,0.8);
+  }
+  .loading-sub { font-size: 13px; color: rgba(255,255,255,0.35); text-align: center; }
+  .progress-bar-wrap {
+    width: 200px; height: 3px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--indigo), var(--gold));
+    border-radius: 4px; animation: progress 12s linear forwards;
+  }
+  @keyframes progress { to { width: 90%; } }
+
+  /* ── Story Screen ── */
+  .story-illustration {
+    width: 100%; aspect-ratio: 4/3; position: relative; overflow: hidden;
+  }
+  .story-illus-img {
+    width: 100%; height: 100%; object-fit: cover;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(160deg, #1E2060 0%, #3D2C8D 40%, #12143D 100%);
+    font-size: 80px;
+  }
+  .story-illus-overlay {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 60%;
+    background: linear-gradient(to top, var(--night), transparent);
+  }
+  .story-content { padding: 0 24px 120px; }
+  .story-title-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px; font-weight: 700; line-height: 1.25;
+    margin-bottom: 20px; color: var(--star);
+  }
+  .story-body {
+    font-size: 18px; line-height: 1.75; color: rgba(255,255,255,0.82);
+    font-weight: 300;
+  }
+  .story-body p { margin-bottom: 18px; }
+  .story-actions {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 390px; padding: 16px 24px 36px;
+    background: linear-gradient(to top, var(--night) 60%, transparent);
+    display: flex; gap: 10px; z-index: 100;
+  }
+  .btn-secondary {
+    flex: 1; padding: 15px;
+    background: var(--soft); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px; font-family: 'Lato', sans-serif;
+    font-size: 14px; font-weight: 700; color: var(--star);
+    cursor: pointer; transition: background .2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.1); }
+
+  /* ── Animations ── */
+  .fade-in { animation: fadeIn .4s ease forwards; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Stagger children */
+  .story-cards .story-card:nth-child(1) { animation: fadeIn .4s .05s both; }
+  .story-cards .story-card:nth-child(2) { animation: fadeIn .4s .1s both; }
+  .story-cards .story-card:nth-child(3) { animation: fadeIn .4s .15s both; }
+  .story-cards .story-card:nth-child(4) { animation: fadeIn .4s .2s both; }
+  .story-cards .story-card:nth-child(5) { animation: fadeIn .4s .25s both; }
+</style>
+</head>
+<body>
+
+<!-- Stars -->
+<div class="stars" id="stars"></div>
+<div class="nebula"></div>
+
+<div class="device">
+
+  <!-- ═══════════════════════════════════════ HOME SCREEN ═══════════════════ -->
+  <div class="screen active" id="screen-home">
+    <div class="nav">
+      <span class="nav-logo">✦ Moonlit</span>
+      <span class="nav-moon">⚙️</span>
+    </div>
+
+    <div class="profile-row">
+      <div class="profile-chip" onclick="showScreen('screen-home')">
+        <div class="profile-avatar">🌸</div>
+        <span class="profile-name">Mia</span>
+        <span class="profile-chevron">▾</span>
+      </div>
+    </div>
+
+    <div class="section-label">Tonight's Stories</div>
+
+    <div class="story-cards">
+      <div class="story-card" onclick="showScreen('screen-story')">
+        <div class="card-top">
+          <div class="card-title">Mia & Bluey's Moonlit Garden Adventure</div>
+          <div class="card-badge badge-adventure">Adventure</div>
+        </div>
+        <div class="card-teaser">Bluey discovers a secret garden that only blooms under the stars...</div>
+      </div>
+      <div class="story-card" onclick="showScreen('screen-story')">
+        <div class="card-top">
+          <div class="card-title">The Rainbow Bridge to Dreamland</div>
+          <div class="card-badge badge-magic">Magic</div>
+        </div>
+        <div class="card-teaser">A shimmering bridge appears every night just for little ones...</div>
+      </div>
+      <div class="story-card" onclick="showScreen('screen-story')">
+        <div class="card-top">
+          <div class="card-title">The Sleepy Stars Need Mia's Help</div>
+          <div class="card-badge badge-friendship">Friendship</div>
+        </div>
+        <div class="card-teaser">The stars are tired but can't fall asleep without one special thing...</div>
+      </div>
+      <div class="story-card" onclick="showScreen('screen-story')">
+        <div class="card-top">
+          <div class="card-title">Captain Mia & the Cloud Ship</div>
+          <div class="card-badge badge-silly">Silly</div>
+        </div>
+        <div class="card-teaser">A fluffy cloud ship drifts by, piloted by the silliest crew...</div>
+      </div>
+      <div class="story-card" onclick="showScreen('screen-story')">
+        <div class="card-top">
+          <div class="card-title">The Moon's Lullaby for Mia</div>
+          <div class="card-badge badge-calming">Calming</div>
+        </div>
+        <div class="card-teaser">The moon sings a secret song that makes every child drift to sleep...</div>
+      </div>
+    </div>
+
+    <div class="cta-area">
+      <button class="btn-primary" onclick="showScreen('screen-create')">
+        <span class="btn-icon">✨</span>
+        Create Mia's Story Tonight
+      </button>
+    </div>
+
+    <div style="height: 100px;"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ CREATE STORY ════════════════ -->
+  <div class="screen" id="screen-create">
+    <div class="screen-header">
+      <div class="back-btn" onclick="showScreen('screen-home')">←</div>
+      <div class="screen-title">Tonight's Story</div>
+    </div>
+
+    <div class="form">
+      <div class="field-group">
+        <div class="field-label">Child's Name</div>
+        <input class="field-input" type="text" value="Mia" placeholder="e.g. Mia">
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Favourite Character</div>
+        <input class="field-input" type="text" value="Bluey" placeholder="e.g. Bluey, Peppa Pig...">
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">3 Things From Today</div>
+        <div class="activities-grid">
+          <div class="activity-item">
+            <div class="activity-num">1</div>
+            <input class="field-input" type="text" placeholder="e.g. went to the park" value="went to daycare">
+          </div>
+          <div class="activity-item">
+            <div class="activity-num">2</div>
+            <input class="field-input" type="text" placeholder="e.g. ate ice cream" value="ate pasta">
+          </div>
+          <div class="activity-item">
+            <div class="activity-num">3</div>
+            <input class="field-input" type="text" placeholder="e.g. played with blocks" value="drew a rainbow">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Story Mood</div>
+        <div class="mood-chips">
+          <div class="mood-chip">😴 Calming</div>
+          <div class="mood-chip selected">✨ Magical</div>
+          <div class="mood-chip">🤪 Silly</div>
+          <div class="mood-chip">🗺 Adventure</div>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="showScreen('screen-loading')" style="margin-top:8px;">
+        <span class="btn-icon">🌙</span>
+        Weave the Story
+      </button>
+    </div>
+    <div style="height: 60px;"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ LOADING ══════════════════════ -->
+  <div class="screen" id="screen-loading">
+    <div class="loading-center">
+      <div class="moon-loader">
+        <div class="moon-body"></div>
+        <div class="moon-ring"></div>
+      </div>
+      <div>
+        <div class="loading-text" id="loading-copy">Weaving your story...</div>
+        <div class="loading-sub" style="margin-top:8px;">Sprinkling stardust on Mia's adventure</div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ STORY VIEW ══════════════════ -->
+  <div class="screen" id="screen-story">
+    <div class="story-illustration">
+      <div class="story-illus-img">🌙✨🌸</div>
+      <div class="story-illus-overlay"></div>
+      <div class="back-btn" style="position:absolute;top:56px;left:24px;" onclick="showScreen('screen-home')">←</div>
+    </div>
+
+    <div class="story-content fade-in">
+      <div class="story-title-text">Mia & Bluey's Moonlit Garden Adventure</div>
+      <div class="story-body">
+        <p>One evening, after a wonderful day at daycare, little Mia was getting ready for bed. She had eaten the most delicious pasta for dinner, and earlier she had drawn the most magnificent rainbow — a rainbow with seven colours and a golden stripe right through the middle.</p>
+        <p>Just as Mia was pulling up her cozy blanket, she heard a soft knock at the window. It was Bluey, her very favourite friend in the whole world!</p>
+        <p>"Mia!" Bluey whispered, eyes wide with wonder. "There's a secret garden just outside — but it only opens for children who drew something beautiful today!"</p>
+        <p>Mia looked at her rainbow drawing on the desk and smiled. They tiptoed outside into the warm night, and sure enough, right where the garden path ended, a glowing gate appeared — swirling with the exact colours from Mia's rainbow.</p>
+        <p>Inside the garden, tiny stars floated like fireflies, and flowers sang lullabies so soft you could barely hear them. Mia and Bluey danced between the petals until Mia's eyes grew heavy with the most wonderful sleepiness.</p>
+        <p>"Time to go home," Bluey said gently, carrying Mia on her back all the way to bed.</p>
+        <p>Mia curled up beneath her blanket, the rainbow still glowing softly on her desk, and drifted into the sweetest, most peaceful sleep. 🌙</p>
+      </div>
+    </div>
+
+    <div class="story-actions">
+      <button class="btn-secondary">🔄 Regenerate</button>
+      <button class="btn-secondary" style="background:linear-gradient(135deg,rgba(61,44,141,0.6),rgba(107,72,200,0.6));border-color:rgba(107,72,200,0.4);">🔗 Share</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ TAB BAR ══════════════════════ -->
+  <div class="tabbar">
+    <div class="tab active" onclick="showScreen('screen-home')">
+      <span class="tab-icon">🏠</span>
+      <span class="tab-label">Home</span>
+    </div>
+    <div class="tab" onclick="showScreen('screen-create')">
+      <span class="tab-icon">✨</span>
+      <span class="tab-label">Create</span>
+    </div>
+    <div class="tab">
+      <span class="tab-icon">📖</span>
+      <span class="tab-label">Library</span>
+    </div>
+    <div class="tab">
+      <span class="tab-icon">👤</span>
+      <span class="tab-label">Profile</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── Generate stars ──
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 120; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2.5 + 0.5;
+    const lo = (Math.random() * 0.3 + 0.05).toFixed(2);
+    const hi = (parseFloat(lo) + Math.random() * 0.5 + 0.2).toFixed(2);
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%; top:${Math.random()*100}%;
+      --lo:${lo}; --hi:${Math.min(hi,1)};
+      --d:${(Math.random()*3+1.5).toFixed(1)}s;
+      animation-delay:${(Math.random()*4).toFixed(1)}s;
+    `;
+    starsEl.appendChild(s);
+  }
+
+  // ── Screen navigation ──
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+
+    // Auto-advance loading screen
+    if (id === 'screen-loading') {
+      const copies = ['Weaving your story...', 'Sprinkling some magic...', 'Almost ready...'];
+      let i = 0;
+      const interval = setInterval(() => {
+        i = (i + 1) % copies.length;
+        document.getElementById('loading-copy').textContent = copies[i];
+      }, 2500);
+      setTimeout(() => {
+        clearInterval(interval);
+        showScreen('screen-story');
+      }, 8000);
+    }
+
+    // Sync tab bar
+    const tabMap = { 'screen-home': 0, 'screen-create': 1 };
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', i === (tabMap[id] ?? -1));
+    });
+  }
+</script>
+</body>
+</html>

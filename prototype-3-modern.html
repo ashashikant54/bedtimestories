@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Lulla — Prototype 3: Modern Minimal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F4F0;
+    --surface: #FFFFFF;
+    --surface2: #F0EDE8;
+    --border: #E8E3DC;
+    --border2: #D8D0C4;
+    --text: #1A1714;
+    --text2: #6B6560;
+    --text3: #A09890;
+    --peach: #FF8A65;
+    --peach-light: #FFF0EB;
+    --peach-mid: #FFD0BC;
+    --lavender: #9B8EC4;
+    --lavender-light: #F0EDFF;
+    --mint: #5BAD8A;
+    --mint-light: #E8F5EF;
+    --sky: #5B9EC9;
+    --sky-light: #EBF4FA;
+    --yellow: #E8B84B;
+    --yellow-light: #FEF8E7;
+    --accent: #FF6B4A;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Device shell ── */
+  .device { max-width: 390px; margin: 0 auto; min-height: 100vh; position: relative; }
+
+  /* ── Screens ── */
+  .screen { display: none; flex-direction: column; min-height: 100vh; padding-bottom: 90px; }
+  .screen.active { display: flex; }
+
+  /* ── Status bar ── */
+  .status-bar {
+    height: 50px; background: var(--bg);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; font-size: 12px; font-weight: 600; color: var(--text);
+  }
+  .status-time { font-size: 15px; font-weight: 700; }
+  .status-icons { display: flex; gap: 4px; align-items: center; font-size: 13px; }
+
+  /* ── Home Header ── */
+  .home-header { padding: 4px 24px 20px; }
+  .home-greeting {
+    font-size: 13px; font-weight: 500; color: var(--text3);
+    margin-bottom: 4px; letter-spacing: 0.2px;
+  }
+  .home-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px; color: var(--text); line-height: 1.2;
+  }
+  .home-title span { color: var(--accent); font-style: italic; }
+
+  /* ── Profile selector ── */
+  .profile-row { padding: 0 24px 20px; display: flex; align-items: center; gap: 8px; }
+  .profile-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 24px; padding: 6px 12px 6px 6px;
+    cursor: pointer; transition: border-color .2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .profile-chip:hover { border-color: var(--border2); }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--peach), var(--lavender));
+    display: flex; align-items: center; justify-content: center; font-size: 15px;
+  }
+  .chip-name { font-size: 13px; font-weight: 600; }
+  .chip-arrow { font-size: 10px; color: var(--text3); }
+
+  /* ── Big create card ── */
+  .create-card {
+    margin: 0 24px 24px;
+    background: var(--text);
+    border-radius: 24px; padding: 24px;
+    cursor: pointer; transition: transform .2s, box-shadow .2s;
+    box-shadow: 0 8px 32px rgba(26,23,20,0.2);
+    position: relative; overflow: hidden;
+  }
+  .create-card:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(26,23,20,0.28); }
+  .create-card-bg {
+    position: absolute; right: -10px; bottom: -10px;
+    font-size: 90px; opacity: 0.1; line-height: 1;
+    user-select: none; pointer-events: none;
+  }
+  .create-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 1.5px;
+    text-transform: uppercase; color: rgba(255,255,255,0.5); margin-bottom: 8px;
+  }
+  .create-title {
+    font-family: 'DM Serif Display', serif; font-size: 22px;
+    color: white; line-height: 1.25; margin-bottom: 20px;
+  }
+  .create-title em { color: var(--peach); font-style: italic; }
+  .create-btn-row { display: flex; align-items: center; justify-content: space-between; }
+  .create-go {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--accent); color: white;
+    border: none; border-radius: 14px; padding: 12px 20px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: background .2s;
+  }
+  .create-go:hover { background: #FF5533; }
+  .create-time { font-size: 12px; color: rgba(255,255,255,0.45); }
+
+  /* ── Section label ── */
+  .section-label {
+    padding: 0 24px 12px;
+    font-size: 11px; font-weight: 600; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--text3);
+  }
+
+  /* ── Horizontal scroll cards ── */
+  .cards-scroll {
+    padding: 0 24px 4px; display: flex; gap: 12px;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; padding-bottom: 8px;
+  }
+  .cards-scroll::-webkit-scrollbar { display: none; }
+  .story-tile {
+    flex-shrink: 0; width: 160px; background: var(--surface);
+    border-radius: 18px; overflow: hidden;
+    border: 1.5px solid var(--border);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    cursor: pointer; transition: transform .2s, box-shadow .2s;
+  }
+  .story-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.1); }
+  .tile-header {
+    height: 90px; display: flex; align-items: center; justify-content: center;
+    font-size: 40px; position: relative;
+  }
+  .tile-tag {
+    position: absolute; top: 8px; right: 8px;
+    font-size: 9px; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; padding: 3px 7px; border-radius: 8px;
+    white-space: nowrap;
+  }
+  .tag-p { background: var(--peach-light); color: var(--peach); }
+  .tag-l { background: var(--lavender-light); color: var(--lavender); }
+  .tag-m { background: var(--mint-light); color: var(--mint); }
+  .tag-s { background: var(--sky-light); color: var(--sky); }
+  .tag-y { background: var(--yellow-light); color: var(--yellow); }
+  .tile-body { padding: 12px 12px 14px; }
+  .tile-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--text);
+    margin-bottom: 4px;
+  }
+  .tile-preview { font-size: 11px; color: var(--text3); line-height: 1.4; }
+  .tile-bg-peach { background: var(--peach-light); }
+  .tile-bg-lav   { background: var(--lavender-light); }
+  .tile-bg-mint  { background: var(--mint-light); }
+  .tile-bg-sky   { background: var(--sky-light); }
+  .tile-bg-yel   { background: var(--yellow-light); }
+
+  /* ── Tab bar ── */
+  .tabbar {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 390px;
+    background: rgba(247,244,240,0.95); backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border); display: flex;
+    padding: 10px 0 28px; z-index: 100;
+  }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+  .tab-icon { font-size: 22px; }
+  .tab-label { font-size: 10px; font-weight: 600; color: var(--text3); }
+  .tab.active .tab-label { color: var(--text); font-weight: 700; }
+
+  /* ── Create Screen ── */
+  .nav-bar {
+    padding: 8px 24px 16px; display: flex; align-items: center; gap: 14px;
+  }
+  .back-btn {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; cursor: pointer; flex-shrink: 0;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .nav-title {
+    font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--text);
+  }
+  .form { padding: 0 24px; display: flex; flex-direction: column; gap: 16px; }
+  .input-card {
+    background: var(--surface); border-radius: 18px;
+    border: 1.5px solid var(--border); padding: 16px 18px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+  }
+  .input-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .field {
+    width: 100%; background: var(--bg); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 12px 14px;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500;
+    color: var(--text); outline: none; transition: border-color .2s, box-shadow .2s;
+  }
+  .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,107,74,0.12); }
+  .field::placeholder { color: var(--text3); font-weight: 400; }
+  .activities { display: flex; flex-direction: column; gap: 8px; }
+  .activity-row { display: flex; align-items: center; gap: 10px; }
+  .activity-num {
+    width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+    font-size: 12px; font-weight: 700; color: var(--text3);
+    background: var(--bg); border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mood-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mood-pill {
+    padding: 8px 14px; border-radius: 24px;
+    background: var(--bg); border: 1.5px solid var(--border);
+    font-size: 13px; font-weight: 600; color: var(--text2);
+    cursor: pointer; transition: all .2s;
+  }
+  .mood-pill.active {
+    background: var(--text); color: white; border-color: var(--text);
+  }
+  .btn-go {
+    width: 100%; padding: 18px;
+    background: var(--text); border: none; border-radius: 18px;
+    font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 700;
+    color: white; cursor: pointer; transition: all .2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 4px 20px rgba(26,23,20,0.25);
+    letter-spacing: -0.2px;
+  }
+  .btn-go:hover { background: #2E2A26; transform: translateY(-1px); }
+  .btn-go:active { transform: none; }
+
+  /* ── Loading ── */
+  .loading-screen {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 24px;
+    padding: 40px 24px; background: var(--bg);
+  }
+  .loader-ring {
+    width: 80px; height: 80px; border-radius: 50%;
+    border: 3px solid var(--border2);
+    border-top-color: var(--accent);
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-emoji { font-size: 36px; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+  .loader-title {
+    font-family: 'DM Serif Display', serif; font-size: 22px;
+    color: var(--text); text-align: center;
+  }
+  .loader-sub { font-size: 14px; color: var(--text3); text-align: center; }
+  .progress-outer {
+    width: 200px; height: 4px; background: var(--border);
+    border-radius: 4px; overflow: hidden;
+  }
+  .progress-inner {
+    height: 100%; background: var(--accent); border-radius: 4px;
+    transform: scaleX(0); transform-origin: left;
+    animation: grow 10s linear forwards;
+  }
+  @keyframes grow { to { transform: scaleX(1); } }
+
+  /* ── Story Screen ── */
+  .story-hero {
+    position: relative; width: 100%;
+  }
+  .story-img {
+    width: 100%; aspect-ratio: 16/9; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 72px;
+    background: linear-gradient(135deg, var(--peach-light) 0%, var(--lavender-light) 100%);
+  }
+  .story-hero-gradient {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 80px;
+    background: linear-gradient(to top, var(--bg), transparent);
+  }
+  .story-back-btn {
+    position: absolute; top: 16px; left: 16px;
+    width: 36px; height: 36px; border-radius: 12px;
+    background: rgba(255,255,255,0.9); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); display: flex; align-items: center;
+    justify-content: center; font-size: 16px; cursor: pointer;
+  }
+  .story-content { padding: 0 24px 120px; }
+  .story-meta {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+  }
+  .story-tag {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; padding: 4px 10px; border-radius: 8px;
+    background: var(--peach-light); color: var(--peach);
+  }
+  .story-date { font-size: 12px; color: var(--text3); }
+  .story-title {
+    font-family: 'DM Serif Display', serif; font-size: 26px;
+    color: var(--text); margin-bottom: 20px; line-height: 1.2;
+  }
+  .story-divider {
+    height: 1px; background: var(--border); margin-bottom: 20px;
+  }
+  .story-body {
+    font-size: 17px; line-height: 1.8; color: var(--text); font-weight: 400;
+  }
+  .story-body p { margin-bottom: 16px; }
+  .story-footer {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 390px; padding: 12px 24px 36px;
+    background: linear-gradient(to top, var(--bg) 50%, transparent);
+    display: flex; gap: 10px; z-index: 100;
+  }
+  .btn-ghost {
+    flex: 1; padding: 14px; background: var(--surface);
+    border: 1.5px solid var(--border); border-radius: 14px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 700;
+    color: var(--text2); cursor: pointer; transition: all .2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .btn-ghost:hover { border-color: var(--border2); }
+  .btn-solid {
+    flex: 1.4; padding: 14px; background: var(--accent);
+    border: none; border-radius: 14px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 700;
+    color: white; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    box-shadow: 0 4px 16px rgba(255,107,74,0.4);
+    transition: all .2s;
+  }
+  .btn-solid:hover { background: #FF5533; }
+
+  /* ── Paywall banner ── */
+  .paywall-banner {
+    margin: 0 24px 20px;
+    background: linear-gradient(135deg, #FFF0EB, #F0EDFF);
+    border: 1.5px solid var(--peach-mid); border-radius: 18px;
+    padding: 16px 18px; display: flex; align-items: center; gap: 14px;
+  }
+  .paywall-icon { font-size: 28px; flex-shrink: 0; }
+  .paywall-text { flex: 1; }
+  .paywall-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  .paywall-sub { font-size: 11px; color: var(--text2); }
+  .paywall-cta {
+    padding: 8px 14px; background: var(--accent); color: white;
+    border: none; border-radius: 10px; font-size: 12px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+
+  /* ── Animations ── */
+  .fade-up { animation: fadeUp .4s ease both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .cards-scroll .story-tile:nth-child(1) { animation: fadeUp .3s .0s both; }
+  .cards-scroll .story-tile:nth-child(2) { animation: fadeUp .3s .06s both; }
+  .cards-scroll .story-tile:nth-child(3) { animation: fadeUp .3s .12s both; }
+  .cards-scroll .story-tile:nth-child(4) { animation: fadeUp .3s .18s both; }
+  .cards-scroll .story-tile:nth-child(5) { animation: fadeUp .3s .24s both; }
+</style>
+</head>
+<body>
+
+<div class="device">
+
+  <!-- ═══════════════════════════════════════ HOME ════════════════════════ -->
+  <div class="screen active" id="screen-home">
+    <div class="status-bar">
+      <span class="status-time">8:14</span>
+      <div class="status-icons">🔋 📶</div>
+    </div>
+
+    <div class="home-header">
+      <div class="home-greeting">Good evening, Arjun 👋</div>
+      <div class="home-title">Ready for <em>Mia's</em> story tonight?</div>
+    </div>
+
+    <div class="profile-row">
+      <div class="profile-chip">
+        <div class="avatar">🌸</div>
+        <span class="chip-name">Mia, age 3</span>
+        <span class="chip-arrow">▾</span>
+      </div>
+    </div>
+
+    <div class="create-card" onclick="showScreen('screen-create')">
+      <div class="create-card-bg">✨</div>
+      <div class="create-label">New Story</div>
+      <div class="create-title">Personalise with<br><em>today's adventures</em></div>
+      <div class="create-btn-row">
+        <button class="create-go">Create Story →</button>
+        <span class="create-time">~15 sec</span>
+      </div>
+    </div>
+
+    <div class="section-label">Tonight's Suggestions</div>
+
+    <div class="cards-scroll">
+      <div class="story-tile" onclick="showScreen('screen-story')">
+        <div class="tile-header tile-bg-peach">🌙
+          <div class="tile-tag tag-p">Adventure</div>
+        </div>
+        <div class="tile-body">
+          <div class="tile-title">Mia & Bluey's Moonlit Garden</div>
+          <div class="tile-preview">A secret garden that only blooms at night...</div>
+        </div>
+      </div>
+      <div class="story-tile" onclick="showScreen('screen-story')">
+        <div class="tile-header tile-bg-lav">🌈
+          <div class="tile-tag tag-l">Magic</div>
+        </div>
+        <div class="tile-body">
+          <div class="tile-title">The Rainbow Bridge to Dreamland</div>
+          <div class="tile-preview">A shimmering bridge for little ones...</div>
+        </div>
+      </div>
+      <div class="story-tile" onclick="showScreen('screen-story')">
+        <div class="tile-header tile-bg-mint">⭐
+          <div class="tile-tag tag-m">Friends</div>
+        </div>
+        <div class="tile-body">
+          <div class="tile-title">The Stars Need Mia's Help</div>
+          <div class="tile-preview">Stars can't sleep without one special thing...</div>
+        </div>
+      </div>
+      <div class="story-tile" onclick="showScreen('screen-story')">
+        <div class="tile-header tile-bg-sky">☁️
+          <div class="tile-tag tag-s">Silly</div>
+        </div>
+        <div class="tile-body">
+          <div class="tile-title">Captain Mia's Cloud Ship</div>
+          <div class="tile-preview">The silliest cloud crew ever assembled...</div>
+        </div>
+      </div>
+      <div class="story-tile" onclick="showScreen('screen-story')">
+        <div class="tile-header tile-bg-yel">🎵
+          <div class="tile-tag tag-y">Calming</div>
+        </div>
+        <div class="tile-body">
+          <div class="tile-title">The Moon's Lullaby</div>
+          <div class="tile-preview">A song that drifts every child to sleep...</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="height: 20px;"></div>
+
+    <div class="paywall-banner">
+      <div class="paywall-icon">⭐</div>
+      <div class="paywall-text">
+        <div class="paywall-title">2 free stories left today</div>
+        <div class="paywall-sub">Upgrade for unlimited stories</div>
+      </div>
+      <button class="paywall-cta">Unlock</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ CREATE ══════════════════════ -->
+  <div class="screen" id="screen-create">
+    <div class="status-bar"><span class="status-time">8:14</span><div class="status-icons">🔋 📶</div></div>
+    <div class="nav-bar">
+      <div class="back-btn" onclick="showScreen('screen-home')">←</div>
+      <div class="nav-title">Tonight's Story</div>
+    </div>
+
+    <div class="form">
+      <div class="input-card">
+        <div class="input-label">✦ Child's Name</div>
+        <input class="field" type="text" value="Mia" placeholder="e.g. Mia">
+      </div>
+      <div class="input-card">
+        <div class="input-label">★ Favourite Character</div>
+        <input class="field" type="text" value="Bluey" placeholder="e.g. Bluey, Peppa Pig...">
+      </div>
+      <div class="input-card">
+        <div class="input-label">📅 3 Things From Today</div>
+        <div class="activities">
+          <div class="activity-row">
+            <div class="activity-num">1</div>
+            <input class="field" type="text" value="went to daycare" placeholder="e.g. went to the park">
+          </div>
+          <div class="activity-row">
+            <div class="activity-num">2</div>
+            <input class="field" type="text" value="ate pasta" placeholder="e.g. ate ice cream">
+          </div>
+          <div class="activity-row">
+            <div class="activity-num">3</div>
+            <input class="field" type="text" value="drew a rainbow" placeholder="e.g. played with blocks">
+          </div>
+        </div>
+      </div>
+      <div class="input-card">
+        <div class="input-label">🎭 Story Mood</div>
+        <div class="mood-pills">
+          <div class="mood-pill">😴 Calming</div>
+          <div class="mood-pill active">✨ Magical</div>
+          <div class="mood-pill">🤪 Silly</div>
+          <div class="mood-pill">🗺 Adventure</div>
+        </div>
+      </div>
+
+      <button class="btn-go" onclick="showScreen('screen-loading')">
+        ✨ Generate Story
+      </button>
+    </div>
+    <div style="height:60px;"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ LOADING ═════════════════════ -->
+  <div class="screen" id="screen-loading">
+    <div class="status-bar"><span class="status-time">8:14</span><div class="status-icons">🔋 📶</div></div>
+    <div class="loading-screen">
+      <div style="position:relative;width:80px;height:80px;display:flex;align-items:center;justify-content:center;">
+        <div class="loader-ring" style="position:absolute;inset:0;"></div>
+        <span class="loader-emoji">🌙</span>
+      </div>
+      <div>
+        <div class="loader-title" id="load-title">Weaving the story...</div>
+        <div class="loader-sub" style="margin-top:6px;">Sprinkling magic into Mia's adventure</div>
+      </div>
+      <div class="progress-outer">
+        <div class="progress-inner"></div>
+      </div>
+      <div style="font-size:12px;color:var(--text3);">Generating illustration...</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ STORY ══════════════════════ -->
+  <div class="screen" id="screen-story">
+    <div class="story-hero">
+      <div class="story-img">🌙🌸✨</div>
+      <div class="story-hero-gradient"></div>
+      <div class="story-back-btn" onclick="showScreen('screen-home')">←</div>
+    </div>
+
+    <div class="story-content fade-up">
+      <div class="story-meta">
+        <div class="story-tag">Adventure</div>
+        <div class="story-date">Tonight · Mia</div>
+      </div>
+      <div class="story-title">Mia & Bluey's Moonlit Garden Adventure</div>
+      <div class="story-divider"></div>
+      <div class="story-body">
+        <p>One evening, after a wonderful day at daycare, little Mia was getting ready for bed. She had eaten the most delicious pasta for dinner, and earlier she had drawn the most magnificent rainbow — seven colours with a golden stripe right through the middle.</p>
+        <p>Just as Mia was pulling up her cozy blanket, she heard a soft knock at the window. It was Bluey, her very favourite friend in the whole world!</p>
+        <p>"Mia!" Bluey whispered, eyes wide with wonder. "There's a secret garden — but it only opens for children who drew something beautiful today!"</p>
+        <p>Inside the garden, tiny stars floated like fireflies, and flowers sang lullabies so soft you could barely hear them. Mia and Bluey danced between the petals until Mia's eyes grew wonderfully heavy.</p>
+        <p>Bluey carried Mia gently home. She curled beneath her blanket, the rainbow glowing softly on her desk, and drifted into the sweetest, most peaceful sleep. 🌙</p>
+      </div>
+    </div>
+
+    <div class="story-footer">
+      <button class="btn-ghost">🔄 Retry</button>
+      <button class="btn-solid">🔗 Share Story</button>
+    </div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div class="tabbar">
+    <div class="tab active" onclick="showScreen('screen-home')">
+      <span class="tab-icon">🏠</span><span class="tab-label">Home</span>
+    </div>
+    <div class="tab" onclick="showScreen('screen-create')">
+      <span class="tab-icon">✨</span><span class="tab-label">Create</span>
+    </div>
+    <div class="tab">
+      <span class="tab-icon">📚</span><span class="tab-label">Library</span>
+    </div>
+    <div class="tab">
+      <span class="tab-icon">👤</span><span class="tab-label">Profile</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (id === 'screen-loading') {
+      const msgs = ['Weaving the story...', 'Creating illustration...', 'Almost ready...'];
+      let i = 0;
+      const t = setInterval(() => { i=(i+1)%msgs.length; document.getElementById('load-title').textContent=msgs[i]; }, 2500);
+      setTimeout(() => { clearInterval(t); showScreen('screen-story'); }, 8000);
+    }
+    const map = {'screen-home':0,'screen-create':1};
+    document.querySelectorAll('.tab').forEach((tab,i) => tab.classList.toggle('active', i===(map[id]??-1)));
+  }
+
+  document.querySelectorAll('.mood-pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('.mood-pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
